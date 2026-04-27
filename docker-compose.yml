@@ -1,0 +1,28 @@
+version: "3.8"
+
+services:
+  postgres-food-menu:
+    image: postgres:16
+    container_name: postgres-food-menu
+    hostname: postgres-food-menu
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB_FOOD_MENU}
+      POSTGRES_USER: ${POSTGRES_USER_FOOD_MENU}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_FOOD_MENU}
+      TZ: America/Guayaquil
+      PGTZ: America/Guayaquil
+    volumes:
+      - food-menu-db-data:/var/lib/postgresql/data
+      - ./food_menu/db/init:/docker-entrypoint-initdb.d
+    networks:
+      - food-menu-network
+
+volumes:
+  food-menu-db-data:
+
+
+networks:
+  food-menu-network:
+    driver: bridge
