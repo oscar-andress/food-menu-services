@@ -56,10 +56,11 @@ class OrderUseCasesServiceTest {
         when(foodCatalog.findByIds(Set.of(LOCRO.id()))).thenReturn(Map.of(LOCRO.id(), LOCRO));
         when(orderRepository.create(unsaved)).thenReturn(saved);
 
-        Order placed = service.placeOrder(new PlaceOrderCommand(
+        OrderView placed = service.placeOrder(new PlaceOrderCommand(
                 List.of(new PlaceOrderCommand.Line(LOCRO.id(), 2))));
 
-        assertThat(placed).isEqualTo(saved);
+        assertThat(placed.order()).isEqualTo(saved);
+        assertThat(placed.foodName(LOCRO.id())).isEqualTo("Locro");
     }
 
     @Test

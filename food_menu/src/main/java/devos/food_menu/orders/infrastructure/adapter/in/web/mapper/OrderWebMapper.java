@@ -22,25 +22,18 @@ public final class OrderWebMapper {
                 .toList());
     }
 
-    // The current contract returns no details when an order is created.
-    public static OrderResponseDTO toCreatedResponse(Order order) {
-        return toResponse(order, List.of());
-    }
-
     public static OrderResponseDTO toResponse(OrderView view) {
         Order order = view.order();
-        return toResponse(order, order.lines().stream()
+        List<OrderDetailResponseDTO> details = order.lines().stream()
                 .map(line -> toDetail(order, line, view.foodName(line.foodId())))
-                .toList());
+                .toList();
+
+        return new OrderResponseDTO(order.id(), order.number(), order.date(), order.total(), order.subtotal(),
+                order.tax(), order.status().name(), details);
     }
 
     public static UpdateOrderStatusResponseDTO toStatusResponse(Order order) {
         return new UpdateOrderStatusResponseDTO(order.id(), order.status().name());
-    }
-
-    private static OrderResponseDTO toResponse(Order order, List<OrderDetailResponseDTO> details) {
-        return new OrderResponseDTO(order.id(), order.number(), order.date(), order.total(), order.subtotal(),
-                order.tax(), order.status().name(), details);
     }
 
     private static OrderDetailResponseDTO toDetail(Order order, OrderLine line, String foodName) {

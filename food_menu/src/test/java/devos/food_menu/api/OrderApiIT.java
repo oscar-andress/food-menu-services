@@ -41,10 +41,11 @@ class OrderApiIT extends AbstractPostgresIT {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderId").isNotEmpty())
                 .andExpect(jsonPath("$.orderDate").isNotEmpty())
-                .andExpect(jsonPath("$.orderDetails").isEmpty())
+                .andExpect(jsonPath("$.orderDetails[0].orderDetailId").isNotEmpty())
                 .andExpect(content().json("""
-                        {"orderNumber":"1","orderTotal":10.08,"orderSubtotal":9.00,"orderTax":1.08,"status":"PENDING"}
-                        """));
+                        {"orderNumber":"1","orderTotal":10.08,"orderSubtotal":9.00,"orderTax":1.08,"status":"PENDING",
+                         "orderDetails":[{"foodId":"%s","quantity":2,"price":4.50,"foodName":"Locro"}]}
+                        """.formatted(LOCRO_ID)));
 
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM tbl_order o JOIN tbl_order_detail d USING (order_id)

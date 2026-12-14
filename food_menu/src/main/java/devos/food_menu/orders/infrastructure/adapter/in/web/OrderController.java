@@ -44,7 +44,7 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponseDTO createOrder(@RequestBody @Valid OrderRequestDTO request) {
-        return OrderWebMapper.toCreatedResponse(orderUseCases.placeOrder(OrderWebMapper.toCommand(request)));
+        return OrderWebMapper.toResponse(orderUseCases.placeOrder(OrderWebMapper.toCommand(request)));
     }
 
     @GetMapping("/detail/{orderId}")

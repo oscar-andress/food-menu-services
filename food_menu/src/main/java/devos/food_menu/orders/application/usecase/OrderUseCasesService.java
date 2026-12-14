@@ -39,13 +39,14 @@ public class OrderUseCasesService implements OrderUseCases {
 
     @Override
     @Transactional
-    public Order placeOrder(PlaceOrderCommand command) {
+    public OrderView placeOrder(PlaceOrderCommand command) {
         Map<UUID, FoodSnapshot> foods = findOrderedFoods(command);
         List<OrderLine> lines = command.lines().stream()
                 .map(line -> OrderLine.createNew(foods.get(line.foodId()), line.quantity()))
                 .toList();
 
-        return orderRepository.create(Order.place(LocalDateTime.now(clock), lines, taxRate));
+        Order created = orderRepository.create(Order.place(LocalDateTime.now(clock), lines, taxRate));
+        return new OrderView(created, foods);
     }
 
     @Override

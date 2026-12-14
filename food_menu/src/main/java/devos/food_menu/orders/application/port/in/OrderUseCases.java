@@ -8,7 +8,7 @@ import devos.food_menu.shared.application.PageResult;
 
 public interface OrderUseCases {
 
-    Order placeOrder(PlaceOrderCommand command);
+    OrderView placeOrder(PlaceOrderCommand command);
 
     OrderView getOrder(UUID orderId);
 
