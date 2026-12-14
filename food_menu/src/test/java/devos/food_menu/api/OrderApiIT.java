@@ -81,10 +81,11 @@ class OrderApiIT extends AbstractPostgresIT {
     @Test
     void unknownOrder() throws Exception {
         mockMvc.perform(get(BASE + "/detail/" + UNKNOWN_ID))
-                .andExpect(status().isInternalServerError())
+                .andExpect(status().isNotFound())
                 .andExpect(content().json("""
-                        {"message":"An unexpected error occurred: Order not found with id: %s"}
-                        """.formatted(UNKNOWN_ID), JsonCompareMode.STRICT));
+                        {"status":404,"message":"Order not found with id: %s",
+                         "errorCode":"ORDER_NOT_FOUND","path":"/api/v1/menus/orders/detail/%s"}
+                        """.formatted(UNKNOWN_ID, UNKNOWN_ID)));
     }
 
     @Test
@@ -175,9 +176,8 @@ class OrderApiIT extends AbstractPostgresIT {
     @Test
     void updateStatusOfUnknownOrder() throws Exception {
         mockMvc.perform(updateStatus(UNKNOWN_ID, "PREPARING"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").value(
-                        "An unexpected error occurred: Order with Id " + UNKNOWN_ID + "not found"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("ORDER_NOT_FOUND"));
     }
 
     @Test

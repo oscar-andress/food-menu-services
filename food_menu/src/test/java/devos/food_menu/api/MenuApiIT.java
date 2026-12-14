@@ -47,10 +47,10 @@ class MenuApiIT extends AbstractPostgresIT {
     @Test
     void unknownMenu() throws Exception {
         mockMvc.perform(get(BASE + "/" + UNKNOWN_ID))
-                .andExpect(status().isConflict())
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.timestamp").isNotEmpty())
                 .andExpect(content().json("""
-                        {"status":409,"message":"Menu not found with id: %s",
+                        {"status":404,"message":"Menu not found with id: %s",
                          "errorCode":"MENU_NOT_FOUND","path":"/api/v1/menus/%s"}
                         """.formatted(UNKNOWN_ID, UNKNOWN_ID)));
     }

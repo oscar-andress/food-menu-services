@@ -20,7 +20,7 @@ public class MenuExceptionHandler {
 
     @ExceptionHandler(MenuNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleMenuNotFound(MenuNotFoundException ex, HttpServletRequest request) {
-        HttpStatus status = HttpStatus.CONFLICT;
+        HttpStatus status = HttpStatus.NOT_FOUND;
         return ResponseEntity.status(status)
                 .body(ErrorResponse.of(status, ex.getMessage(), MENU_NOT_FOUND, request.getRequestURI()));
     }

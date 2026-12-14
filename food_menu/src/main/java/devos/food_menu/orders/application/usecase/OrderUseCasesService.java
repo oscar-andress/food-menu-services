@@ -47,8 +47,7 @@ public class OrderUseCasesService implements OrderUseCases {
     @Override
     @Transactional(readOnly = true)
     public OrderView getOrder(UUID orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("Order not found with id: " + orderId));
+        Order order = findOrder(orderId);
 
         return new OrderView(order, findFoodsOf(List.of(order)));
     }
@@ -66,12 +65,14 @@ public class OrderUseCasesService implements OrderUseCases {
     @Override
     @Transactional
     public Order changeStatus(UUID orderId, OrderStatus newStatus) {
-        Order updated = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("Order with Id " + orderId + "not found"))
-                .withStatus(newStatus);
+        Order updated = findOrder(orderId).withStatus(newStatus);
         orderRepository.updateStatus(orderId, newStatus);
 
         return updated;
+    }
+
+    private Order findOrder(UUID orderId) {
+        return orderRepository.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
     }
 
     /** One lookup for all the orders, so listing a page does not query the menu once per line. */
