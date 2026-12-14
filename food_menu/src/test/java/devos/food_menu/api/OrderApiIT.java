@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -51,7 +53,10 @@ class OrderApiIT extends AbstractPostgresIT {
 
     @Test
     void createOrderWithUnknownFood() throws Exception {
-        mockMvc.perform(createOrder(UNKNOWN_ID, 1)).andExpect(status().isInternalServerError());
+        mockMvc.perform(createOrder(UNKNOWN_ID, 1))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("UNKNOWN_FOOD"))
+                .andExpect(jsonPath("$.message").value("Unknown foods: [" + UNKNOWN_ID + "]"));
 
         assertThat(countOrders()).isZero();
     }
@@ -59,13 +64,30 @@ class OrderApiIT extends AbstractPostgresIT {
     @Test
     void createOrderWithoutDetails() throws Exception {
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("""
-                {"orderTotal":0,"orderSubtotal":0,"orderTax":0,"orderDetails":[]}
-                """)).andExpect(status().isCreated());
+                {"orderDetails":[]}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_ORDER"));
+
+        assertThat(countOrders()).isZero();
     }
 
-    @Test
-    void createOrderWithNegativeQuantity() throws Exception {
-        mockMvc.perform(createOrder(LOCRO_ID, -1)).andExpect(status().isCreated());
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"orderDetails\":[{\"quantity\":1}]}", "{\"orderDetails\":[null]}", "not json"})
+    void createOrderWithIncompleteBody(String body) throws Exception {
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void createOrderWithInvalidQuantity(int quantity) throws Exception {
+        mockMvc.perform(createOrder(LOCRO_ID, quantity))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_ORDER"));
+
+        assertThat(countOrders()).isZero();
     }
 
     @Test
@@ -153,10 +175,24 @@ class OrderApiIT extends AbstractPostgresIT {
                 .andExpect(jsonPath("$.totalElements").value(2));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/not-a-date/11-03-2026/0/10/ALL",
+            "/10-03-2026/11-03-2026/-1/10/ALL",
+            "/10-03-2026/11-03-2026/0/0/ALL",
+            "/10-03-2026/11-03-2026/0/101/ALL",
+            "/10-03-2026/11-03-2026/0/10/CANCELLED"})
+    void invalidSearch(String path) throws Exception {
+        mockMvc.perform(get(BASE + path))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+    }
+
     @Test
-    void invalidDate() throws Exception {
-        mockMvc.perform(get(BASE + "/not-a-date/11-03-2026/0/10/ALL"))
-                .andExpect(status().isInternalServerError());
+    void searchWithReversedDates() throws Exception {
+        mockMvc.perform(get(BASE + "/11-03-2026/10-03-2026/0/10/ALL"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_DATE_RANGE"));
     }
 
     @Test
@@ -184,9 +220,18 @@ class OrderApiIT extends AbstractPostgresIT {
     void rejectsAllAsAnOrderStatus() throws Exception {
         insertOrder(PENDING_ID, "2026-03-10T12:00:00", "PENDING");
 
-        mockMvc.perform(updateStatus(PENDING_ID, "ALL")).andExpect(status().isInternalServerError());
+        mockMvc.perform(updateStatus(PENDING_ID, "ALL")).andExpect(status().isBadRequest());
 
         assertThat(storedStatus(PENDING_ID)).isEqualTo("PENDING");
+    }
+
+    @Test
+    void updateStatusWithoutStatus() throws Exception {
+        mockMvc.perform(put(BASE + "/status").contentType(MediaType.APPLICATION_JSON).content("""
+                {"orderId":"%s"}
+                """.formatted(PENDING_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
     }
 
     private void insertPendingAndCompleted() {

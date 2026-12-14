@@ -28,6 +28,7 @@ import devos.food_menu.orders.application.port.in.PlaceOrderCommand;
 import devos.food_menu.orders.application.port.out.FoodCatalogPort;
 import devos.food_menu.orders.application.port.out.OrderRepositoryPort;
 import devos.food_menu.orders.domain.exception.OrderNotFoundException;
+import devos.food_menu.orders.domain.exception.UnknownFoodException;
 import devos.food_menu.orders.domain.model.FoodSnapshot;
 import devos.food_menu.orders.domain.model.Order;
 import devos.food_menu.orders.domain.model.OrderLine;
@@ -51,12 +52,26 @@ class OrderUseCasesServiceTest {
                 new BigDecimal("10.08"), OrderStatus.PENDING,
                 List.of(new OrderLine(null, LOCRO.id(), 2, LOCRO.price())));
         Order saved = storedOrder(ORDER_ID);
+        when(foodCatalog.findByIds(Set.of(LOCRO.id()))).thenReturn(Map.of(LOCRO.id(), LOCRO));
         when(orderRepository.create(unsaved)).thenReturn(saved);
 
         Order placed = service.placeOrder(new PlaceOrderCommand(new BigDecimal("9.00"), new BigDecimal("1.08"),
                 new BigDecimal("10.08"), List.of(new PlaceOrderCommand.Line(LOCRO.id(), 2, LOCRO.price()))));
 
         assertThat(placed).isEqualTo(saved);
+    }
+
+    @Test
+    void rejectsUnknownFoodsAndNamesOnlyThose() {
+        UUID unknownId = UUID.randomUUID();
+        when(foodCatalog.findByIds(Set.of(LOCRO.id(), unknownId))).thenReturn(Map.of(LOCRO.id(), LOCRO));
+
+        assertThatThrownBy(() -> service.placeOrder(new PlaceOrderCommand(BigDecimal.ONE, BigDecimal.ZERO,
+                BigDecimal.ONE, List.of(new PlaceOrderCommand.Line(LOCRO.id(), 1, BigDecimal.ONE),
+                new PlaceOrderCommand.Line(unknownId, 1, BigDecimal.ONE)))))
+                .isInstanceOf(UnknownFoodException.class)
+                .hasMessage("Unknown foods: [" + unknownId + "]");
+        verify(orderRepository, never()).create(any());
     }
 
     @Test

@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import devos.food_menu.orders.domain.exception.InvalidOrderException;
+
 /** A customer order. Its id and number are null until the repository stores it. */
 public record Order(UUID id, String number, LocalDateTime date, BigDecimal subtotal, BigDecimal tax,
                     BigDecimal total, OrderStatus status, List<OrderLine> lines) {
@@ -15,6 +17,9 @@ public record Order(UUID id, String number, LocalDateTime date, BigDecimal subto
 
     public static Order place(LocalDateTime date, BigDecimal subtotal, BigDecimal tax, BigDecimal total,
                               List<OrderLine> lines) {
+        if (lines.isEmpty()) {
+            throw new InvalidOrderException("An order must have at least one food");
+        }
         return new Order(null, null, date, subtotal, tax, total, OrderStatus.PENDING, lines);
     }
 

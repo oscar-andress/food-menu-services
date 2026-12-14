@@ -2,6 +2,7 @@ package devos.food_menu.orders.application.usecase;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,6 +19,7 @@ import devos.food_menu.orders.application.port.in.PlaceOrderCommand;
 import devos.food_menu.orders.application.port.out.FoodCatalogPort;
 import devos.food_menu.orders.application.port.out.OrderRepositoryPort;
 import devos.food_menu.orders.domain.exception.OrderNotFoundException;
+import devos.food_menu.orders.domain.exception.UnknownFoodException;
 import devos.food_menu.orders.domain.model.FoodSnapshot;
 import devos.food_menu.orders.domain.model.Order;
 import devos.food_menu.orders.domain.model.OrderLine;
@@ -36,6 +38,7 @@ public class OrderUseCasesService implements OrderUseCases {
     @Override
     @Transactional
     public Order placeOrder(PlaceOrderCommand command) {
+        requireKnownFoods(command);
         List<OrderLine> lines = command.lines().stream()
                 .map(line -> OrderLine.createNew(line.foodId(), line.quantity(), line.price()))
                 .toList();
@@ -69,6 +72,15 @@ public class OrderUseCasesService implements OrderUseCases {
         orderRepository.updateStatus(orderId, newStatus);
 
         return updated;
+    }
+
+    private void requireKnownFoods(PlaceOrderCommand command) {
+        Set<UUID> unknownIds = command.lines().stream().map(PlaceOrderCommand.Line::foodId)
+                .collect(Collectors.toCollection(HashSet::new));
+        unknownIds.removeAll(foodCatalog.findByIds(Set.copyOf(unknownIds)).keySet());
+        if (!unknownIds.isEmpty()) {
+            throw new UnknownFoodException(unknownIds);
+        }
     }
 
     private Order findOrder(UUID orderId) {

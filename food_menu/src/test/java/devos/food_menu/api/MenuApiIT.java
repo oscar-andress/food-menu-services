@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -57,7 +59,8 @@ class MenuApiIT extends AbstractPostgresIT {
     @Test
     void malformedMenuId() throws Exception {
         mockMvc.perform(get(BASE + "/not-a-uuid"))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
     }
 
     @Test
@@ -92,10 +95,18 @@ class MenuApiIT extends AbstractPostgresIT {
                         """, JsonCompareMode.STRICT));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/0/0", "/-1/6", "/0/101", "/x/6"})
+    void invalidPagination(String pagination) throws Exception {
+        mockMvc.perform(get(BASE + "/foods/" + SOUPS_ID + pagination))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+    }
+
     @Test
-    void invalidPageSize() throws Exception {
-        mockMvc.perform(get(BASE + "/foods/" + SOUPS_ID + "/0/0"))
-                .andExpect(status().isInternalServerError());
+    void unknownRoute() throws Exception {
+        mockMvc.perform(get("/api/v1/nothing-here"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -118,22 +129,33 @@ class MenuApiIT extends AbstractPostgresIT {
     @Test
     void createFoodWithUnknownIngredient() throws Exception {
         mockMvc.perform(createFood("Caldo", "3.75", SOUPS_ID, UNKNOWN_ID))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.ingredients").isEmpty());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("UNKNOWN_REFERENCE"))
+                .andExpect(jsonPath("$.message").value("Unknown ingredients: [" + UNKNOWN_ID + "]"));
+
+        assertThat(countFoods()).isEqualTo(2);
     }
 
     @Test
     void createFoodWithUnknownFoodType() throws Exception {
         mockMvc.perform(createFood("Caldo", "3.75", UNKNOWN_ID, POTATO_ID))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("UNKNOWN_REFERENCE"));
     }
 
     @Test
     void createFoodWithInvalidBody() throws Exception {
         mockMvc.perform(createFood(" ", "0", SOUPS_ID, POTATO_ID))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.message").value("foodName: The food name cannot be empty or blank; "
+                        + "foodPrice: The food price must be greater than zero"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM tbl_food", Integer.class)).isEqualTo(2);
+        assertThat(countFoods()).isEqualTo(2);
+    }
+
+    private Integer countFoods() {
+        return jdbc.queryForObject("SELECT count(*) FROM tbl_food", Integer.class);
     }
 
     private static MockHttpServletRequestBuilder createFood(

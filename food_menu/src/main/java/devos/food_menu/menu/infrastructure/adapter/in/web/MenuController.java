@@ -22,7 +22,10 @@ import devos.food_menu.menu.infrastructure.adapter.in.web.dto.response.MenuRespo
 import devos.food_menu.menu.infrastructure.adapter.in.web.mapper.FoodWebMapper;
 import devos.food_menu.menu.infrastructure.adapter.in.web.mapper.MenuWebMapper;
 import devos.food_menu.shared.infrastructure.web.PageResponseDTO;
+import devos.food_menu.shared.infrastructure.web.Pagination;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -42,8 +45,8 @@ public class MenuController {
     @GetMapping("/foods/{foodTypeId}/{pageNumber}/{pageSize}")
     public PageResponseDTO<FoodResponseDTO> getFoods(
             @PathVariable UUID foodTypeId,
-            @PathVariable int pageNumber,
-            @PathVariable int pageSize) {
+            @PathVariable @Min(0) int pageNumber,
+            @PathVariable @Min(1) @Max(Pagination.MAX_PAGE_SIZE) int pageSize) {
         return PageResponseDTO.from(foodUseCases.listFoods(foodTypeId, pageNumber, pageSize),
                 FoodWebMapper::toResponse);
     }

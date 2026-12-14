@@ -25,6 +25,10 @@ import devos.food_menu.orders.infrastructure.adapter.in.web.dto.response.OrderRe
 import devos.food_menu.orders.infrastructure.adapter.in.web.dto.response.UpdateOrderStatusResponseDTO;
 import devos.food_menu.orders.infrastructure.adapter.in.web.mapper.OrderWebMapper;
 import devos.food_menu.shared.infrastructure.web.PageResponseDTO;
+import devos.food_menu.shared.infrastructure.web.Pagination;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -39,7 +43,7 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponseDTO createOrder(@RequestBody OrderRequestDTO request) {
+    public OrderResponseDTO createOrder(@RequestBody @Valid OrderRequestDTO request) {
         return OrderWebMapper.toCreatedResponse(orderUseCases.placeOrder(OrderWebMapper.toCommand(request)));
     }
 
@@ -52,8 +56,8 @@ public class OrderController {
     public PageResponseDTO<OrderResponseDTO> getOrdersInDateRange(
             @PathVariable @DateTimeFormat(pattern = DATE_PATTERN) LocalDate initialDate,
             @PathVariable @DateTimeFormat(pattern = DATE_PATTERN) LocalDate endDate,
-            @PathVariable int pageNumber,
-            @PathVariable int pageSize,
+            @PathVariable @Min(0) int pageNumber,
+            @PathVariable @Min(1) @Max(Pagination.MAX_PAGE_SIZE) int pageSize,
             @PathVariable List<OrderStatusFilter> status) {
         OrderSearch search = new OrderSearch(initialDate, endDate, OrderStatusFilter.toStatuses(status),
                 pageNumber, pageSize);
@@ -61,7 +65,7 @@ public class OrderController {
     }
 
     @PutMapping("/status")
-    public UpdateOrderStatusResponseDTO updateOrderStatus(@RequestBody UpdateOrderStatusRequestDTO request) {
+    public UpdateOrderStatusResponseDTO updateOrderStatus(@RequestBody @Valid UpdateOrderStatusRequestDTO request) {
         return OrderWebMapper.toStatusResponse(
                 orderUseCases.changeStatus(request.orderId(), request.orderStatus()));
     }
