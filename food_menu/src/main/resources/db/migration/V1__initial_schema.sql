@@ -63,7 +63,7 @@ create table tbl_order(
     order_subtotal decimal(10,2) not null,
     order_tax decimal(10,2) not null,
     order_number varchar(20) not null default nextval('order_number_seq') ::text,
-    status varchar(20) default 'PENDIENTE' not null,
+    status varchar(20) default 'PENDING' not null,
     CONSTRAINT tbl_order_pk primary key (order_id)
 );
 
@@ -74,9 +74,7 @@ create table tbl_order_detail(
     food_id uuid not null,
     quantity int not null,
     price decimal(10,2) not null,
-    CONSTRAINT tbl_order_detail_pk primary key (order_detail_id)
+    CONSTRAINT tbl_order_detail_pk primary key (order_detail_id),
     CONSTRAINT tbl_order_detail_fk_order_id foreign key (order_id) references tbl_order(order_id),
-    -- CONSTRAINT tbl_order_detail_fk_food_id foreign key (food_id) references tbl_food(food_id)
+    CONSTRAINT tbl_order_detail_fk_food_id foreign key (food_id) references tbl_food(food_id)
 );
-
-
