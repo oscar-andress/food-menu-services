@@ -15,7 +15,6 @@ services:
       PGTZ: America/Guayaquil
     volumes:
       - food-menu-db-data:/var/lib/postgresql/data
-      - ./food_menu/db/init:/docker-entrypoint-initdb.d
     networks:
       - food-menu-network
 
