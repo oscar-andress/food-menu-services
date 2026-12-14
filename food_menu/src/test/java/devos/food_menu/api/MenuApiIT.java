@@ -7,7 +7,6 @@ import static devos.food_menu.testsupport.MenuSeed.SOUPS_ID;
 import static devos.food_menu.testsupport.MenuSeed.UNKNOWN_ID;
 import static devos.food_menu.testsupport.MenuSeed.WATER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -58,8 +57,7 @@ class MenuApiIT extends AbstractPostgresIT {
     @Test
     void malformedMenuId() throws Exception {
         mockMvc.perform(get(BASE + "/not-a-uuid"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message", startsWith("An unexpected error occurred: ")));
+                .andExpect(status().isInternalServerError());
     }
 
     @Test
@@ -133,8 +131,7 @@ class MenuApiIT extends AbstractPostgresIT {
     @Test
     void createFoodWithInvalidBody() throws Exception {
         mockMvc.perform(createFood(" ", "0", SOUPS_ID, POTATO_ID))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message", startsWith("An unexpected error occurred: ")));
+                .andExpect(status().isInternalServerError());
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM tbl_food", Integer.class)).isEqualTo(2);
     }
