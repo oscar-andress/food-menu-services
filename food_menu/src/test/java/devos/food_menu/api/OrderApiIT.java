@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,6 +51,21 @@ class OrderApiIT extends AbstractPostgresIT {
                 WHERE o.order_total = 10.08 AND o.status = 'PENDING'
                   AND d.food_id = ?::uuid AND d.quantity = 2 AND d.price = 4.50
                 """, Integer.class, LOCRO_ID)).isEqualTo(1);
+    }
+
+    @Test
+    void ignoresTheAmountsSentByTheClient() throws Exception {
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("""
+                {"orderTotal":0.01,"orderSubtotal":0.01,"orderTax":0,"orderDetails":[
+                  {"foodId":"%s","quantity":2,"price":0.01}]}
+                """.formatted(LOCRO_ID)))
+                .andExpect(status().isCreated())
+                .andExpect(content().json("""
+                        {"orderTotal":10.08,"orderSubtotal":9.00,"orderTax":1.08}
+                        """));
+
+        assertThat(jdbc.queryForObject("SELECT price FROM tbl_order_detail", BigDecimal.class))
+                .isEqualByComparingTo("4.50");
     }
 
     @Test

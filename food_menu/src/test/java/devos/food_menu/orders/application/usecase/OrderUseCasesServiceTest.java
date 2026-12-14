@@ -33,6 +33,7 @@ import devos.food_menu.orders.domain.model.FoodSnapshot;
 import devos.food_menu.orders.domain.model.Order;
 import devos.food_menu.orders.domain.model.OrderLine;
 import devos.food_menu.orders.domain.model.OrderStatus;
+import devos.food_menu.orders.domain.model.TaxRate;
 import devos.food_menu.shared.application.PageResult;
 
 class OrderUseCasesServiceTest {
@@ -44,7 +45,7 @@ class OrderUseCasesServiceTest {
     private final OrderRepositoryPort orderRepository = mock();
     private final FoodCatalogPort foodCatalog = mock();
     private final OrderUseCasesService service = new OrderUseCasesService(orderRepository, foodCatalog,
-            Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+            new TaxRate(new BigDecimal("0.12")), Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
 
     @Test
     void placesAPendingOrderDatedNow() {
@@ -55,8 +56,8 @@ class OrderUseCasesServiceTest {
         when(foodCatalog.findByIds(Set.of(LOCRO.id()))).thenReturn(Map.of(LOCRO.id(), LOCRO));
         when(orderRepository.create(unsaved)).thenReturn(saved);
 
-        Order placed = service.placeOrder(new PlaceOrderCommand(new BigDecimal("9.00"), new BigDecimal("1.08"),
-                new BigDecimal("10.08"), List.of(new PlaceOrderCommand.Line(LOCRO.id(), 2, LOCRO.price()))));
+        Order placed = service.placeOrder(new PlaceOrderCommand(
+                List.of(new PlaceOrderCommand.Line(LOCRO.id(), 2))));
 
         assertThat(placed).isEqualTo(saved);
     }
@@ -66,9 +67,8 @@ class OrderUseCasesServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(foodCatalog.findByIds(Set.of(LOCRO.id(), unknownId))).thenReturn(Map.of(LOCRO.id(), LOCRO));
 
-        assertThatThrownBy(() -> service.placeOrder(new PlaceOrderCommand(BigDecimal.ONE, BigDecimal.ZERO,
-                BigDecimal.ONE, List.of(new PlaceOrderCommand.Line(LOCRO.id(), 1, BigDecimal.ONE),
-                new PlaceOrderCommand.Line(unknownId, 1, BigDecimal.ONE)))))
+        assertThatThrownBy(() -> service.placeOrder(new PlaceOrderCommand(List.of(
+                new PlaceOrderCommand.Line(LOCRO.id(), 1), new PlaceOrderCommand.Line(unknownId, 1)))))
                 .isInstanceOf(UnknownFoodException.class)
                 .hasMessage("Unknown foods: [" + unknownId + "]");
         verify(orderRepository, never()).create(any());

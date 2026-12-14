@@ -17,10 +17,9 @@ public final class OrderWebMapper {
     }
 
     public static PlaceOrderCommand toCommand(OrderRequestDTO request) {
-        return new PlaceOrderCommand(request.orderSubtotal(), request.orderTax(), request.orderTotal(),
-                request.orderDetails().stream()
-                        .map(detail -> new PlaceOrderCommand.Line(detail.foodId(), detail.quantity(), detail.price()))
-                        .toList());
+        return new PlaceOrderCommand(request.orderDetails().stream()
+                .map(detail -> new PlaceOrderCommand.Line(detail.foodId(), detail.quantity()))
+                .toList());
     }
 
     // The current contract returns no details when an order is created.

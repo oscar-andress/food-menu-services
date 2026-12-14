@@ -24,6 +24,7 @@ import devos.food_menu.orders.domain.model.FoodSnapshot;
 import devos.food_menu.orders.domain.model.Order;
 import devos.food_menu.orders.domain.model.OrderLine;
 import devos.food_menu.orders.domain.model.OrderStatus;
+import devos.food_menu.orders.domain.model.TaxRate;
 import devos.food_menu.shared.application.PageResult;
 import lombok.RequiredArgsConstructor;
 
@@ -33,18 +34,18 @@ public class OrderUseCasesService implements OrderUseCases {
 
     private final OrderRepositoryPort orderRepository;
     private final FoodCatalogPort foodCatalog;
+    private final TaxRate taxRate;
     private final Clock clock;
 
     @Override
     @Transactional
     public Order placeOrder(PlaceOrderCommand command) {
-        requireKnownFoods(command);
+        Map<UUID, FoodSnapshot> foods = findOrderedFoods(command);
         List<OrderLine> lines = command.lines().stream()
-                .map(line -> OrderLine.createNew(line.foodId(), line.quantity(), line.price()))
+                .map(line -> OrderLine.createNew(foods.get(line.foodId()), line.quantity()))
                 .toList();
 
-        return orderRepository.create(Order.place(LocalDateTime.now(clock), command.subtotal(), command.tax(),
-                command.total(), lines));
+        return orderRepository.create(Order.place(LocalDateTime.now(clock), lines, taxRate));
     }
 
     @Override
@@ -74,13 +75,17 @@ public class OrderUseCasesService implements OrderUseCases {
         return updated;
     }
 
-    private void requireKnownFoods(PlaceOrderCommand command) {
-        Set<UUID> unknownIds = command.lines().stream().map(PlaceOrderCommand.Line::foodId)
-                .collect(Collectors.toCollection(HashSet::new));
-        unknownIds.removeAll(foodCatalog.findByIds(Set.copyOf(unknownIds)).keySet());
+    private Map<UUID, FoodSnapshot> findOrderedFoods(PlaceOrderCommand command) {
+        Set<UUID> orderedIds = command.lines().stream()
+                .map(PlaceOrderCommand.Line::foodId)
+                .collect(Collectors.toSet());
+        Map<UUID, FoodSnapshot> foods = foodCatalog.findByIds(orderedIds);
+        Set<UUID> unknownIds = new HashSet<>(orderedIds);
+        unknownIds.removeAll(foods.keySet());
         if (!unknownIds.isEmpty()) {
             throw new UnknownFoodException(unknownIds);
         }
+        return foods;
     }
 
     private Order findOrder(UUID orderId) {

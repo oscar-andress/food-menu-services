@@ -15,12 +15,15 @@ public record Order(UUID id, String number, LocalDateTime date, BigDecimal subto
         lines = List.copyOf(lines);
     }
 
-    public static Order place(LocalDateTime date, BigDecimal subtotal, BigDecimal tax, BigDecimal total,
-                              List<OrderLine> lines) {
+    /** Creates a pending order and calculates its amounts from its lines. */
+    public static Order place(LocalDateTime date, List<OrderLine> lines, TaxRate taxRate) {
         if (lines.isEmpty()) {
             throw new InvalidOrderException("An order must have at least one food");
         }
-        return new Order(null, null, date, subtotal, tax, total, OrderStatus.PENDING, lines);
+        BigDecimal subtotal = lines.stream().map(OrderLine::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal tax = taxRate.taxOf(subtotal);
+
+        return new Order(null, null, date, subtotal, tax, subtotal.add(tax), OrderStatus.PENDING, lines);
     }
 
     public Order withStatus(OrderStatus newStatus) {
