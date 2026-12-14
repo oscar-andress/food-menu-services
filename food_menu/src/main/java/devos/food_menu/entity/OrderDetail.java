@@ -1,5 +1,7 @@
 package devos.food_menu.entity;
 
+import devos.food_menu.menu.infrastructure.adapter.out.persistence.entity.FoodEntity;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -34,7 +36,7 @@ public class OrderDetail {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "food_id", nullable = false)
-    private Food food;
+    private FoodEntity food;
 
     @Column(name = "quantity", nullable = false)
     private int quantity;

@@ -7,7 +7,7 @@ import java.util.UUID;
 import devos.food_menu.dto.request.OrderRequestDTO;
 import devos.food_menu.dto.request.UpdateOrderStatusRequestDTO;
 import devos.food_menu.dto.response.OrderResponseDTO;
-import devos.food_menu.dto.response.PageResponseDTO;
+import devos.food_menu.shared.infrastructure.web.PageResponseDTO;
 import devos.food_menu.dto.response.UpdateOrderStatusResponseDTO;
 import devos.food_menu.enums.OrderStatus;
 
