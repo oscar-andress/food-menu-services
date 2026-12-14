@@ -1,6 +1,6 @@
 # Guía de Desarrollo y Estándares de Ingeniería
 
-Conocimiento de ingeniería de software general: no depende de este proyecto ni de su stack. Formato: **Regla** (DEBE/NUNCA/PREFERÍ) + **Criterio de decisión** + **Convención técnica**.
+La **Parte 1** es conocimiento general, reutilizable en cualquier proyecto. La **Parte 2** describe este repositorio. Formato de la Parte 1: **Regla** (DEBE/NUNCA/PREFERÍ) + **Criterio de decisión** + **Convención técnica**.
 
 ---
 
@@ -88,3 +88,52 @@ Conocimiento de ingeniería de software general: no depende de este proyecto ni 
   1. Identifica violaciones a SOLID o Clean Architecture.
   2. Clasifica los hallazgos por severidad.
   3. Propón la versión refactorizada y sus tests.
+
+---
+
+# PARTE 2 — Específico de este proyecto (`menu_food_services`)
+
+API REST de un menú de restaurante y sus pedidos. Spring Boot 4 (MVC, JPA), Java 17, PostgreSQL 16, Flyway. El código está en `food_menu/`. Su cliente es el front Angular `menu_food_services_ui`, en otro repositorio.
+
+## 2.1 Arquitectura
+
+Dos bounded contexts bajo `devos.food_menu`, ambos con `domain` → `application` (`port/in`, `port/out`, `usecase`) → `infrastructure/adapter` (`in/web`, `out/persistence`):
+
+- **`menu`**: `Menu`, `FoodType`, `Food`, `Ingredient`.
+- **`orders`**: `Order`, `OrderLine`, `OrderStatus`. Conoce los platos solo por `FoodCatalogPort`; `FoodCatalogAdapter` es la única clase que puede importar `menu`.
+- **`shared`**: paginación, formato de error y configuración común.
+
+Reglas, verificadas por `ArchitectureRulesTest`:
+
+- `domain` es Java puro: sin Spring, JPA ni Lombok.
+- `application` solo admite `@Service`, `@Transactional` y constructores de Lombok.
+- `menu` no conoce `orders`.
+
+## 2.2 Contrato con el front
+
+- **NUNCA** cambiar una ruta o un campo JSON sin actualizar el front. `MenuApiIT` y `OrderApiIT` fijan el contrato completo.
+- Los importes de un pedido los calcula el dominio; los que envía el cliente se ignoran. La tasa está en `orders.tax-rate`, y el front tiene el mismo 12 % escrito en `orders.component.ts`.
+- `ALL` es un filtro de búsqueda (`OrderStatusFilter`), no un estado.
+- Todo error responde con `ErrorResponse`. Cada contexto traduce sus excepciones en su propio `*ExceptionHandler`; `GlobalExceptionHandler` cubre el resto sin exponer la causa.
+
+## 2.3 Base de datos
+
+- El esquema cambia solo con una migración nueva en `src/main/resources/db/migration`. **NUNCA** editar una ya aplicada. Hibernate solo valida.
+- `docker compose up -d` publica PostgreSQL en el puerto **5433**. Las credenciales van en `.env` (plantilla: `.env.example`).
+
+## 2.4 Comandos (desde `food_menu/`)
+
+| Comando | Qué hace |
+|---|---|
+| `./mvnw clean test` | Unitarios (`*Test`), arquitectura y cobertura de dominio y aplicación (≥ 90 %) |
+| `./mvnw clean verify` | Lo anterior, integración (`*IT`, requiere Docker) y cobertura total (≥ 60 %) |
+| `./mvnw test-compile org.pitest:pitest-maven:mutationCoverage` | Mutation testing, a demanda |
+
+**DEBE** usarse `clean`: sin él, Maven conserva las clases de tests borrados y el gate de cobertura puede pasar por error.
+
+## 2.5 Pendientes conocidos
+
+- **Seguridad:** toda la API es pública, incluidas las operaciones de administración. Resolver antes de producción.
+- **Idempotencia:** `POST /orders` puede duplicar un pedido si el cliente reintenta.
+- No existe un endpoint para listar ingredientes.
+- Los platos inactivos se listan y se pueden pedir.
