@@ -38,6 +38,14 @@ class FoodUseCasesServiceTest {
     }
 
     @Test
+    void findsFoodsByTheirIds() {
+        Food locro = new Food(UUID.randomUUID(), "Locro", PRICE, SOUPS_ID, true, List.of(POTATO));
+        when(foodRepository.findByIds(Set.of(locro.id()))).thenReturn(List.of(locro));
+
+        assertThat(service.findFoods(Set.of(locro.id()))).containsExactly(locro);
+    }
+
+    @Test
     void createsAFoodWithItsResolvedIngredients() {
         Food unsaved = new Food(null, "Locro", PRICE, SOUPS_ID, true, List.of(POTATO));
         Food saved = new Food(UUID.randomUUID(), "Locro", PRICE, SOUPS_ID, true, List.of(POTATO));

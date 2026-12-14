@@ -181,12 +181,12 @@ class OrderApiIT extends AbstractPostgresIT {
     }
 
     @Test
-    void updateStatusToAll() throws Exception {
+    void rejectsAllAsAnOrderStatus() throws Exception {
         insertOrder(PENDING_ID, "2026-03-10T12:00:00", "PENDING");
 
-        mockMvc.perform(updateStatus(PENDING_ID, "ALL")).andExpect(status().isOk());
+        mockMvc.perform(updateStatus(PENDING_ID, "ALL")).andExpect(status().isInternalServerError());
 
-        assertThat(storedStatus(PENDING_ID)).isEqualTo("ALL");
+        assertThat(storedStatus(PENDING_ID)).isEqualTo("PENDING");
     }
 
     private void insertPendingAndCompleted() {

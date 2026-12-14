@@ -1,5 +1,7 @@
 package devos.food_menu.menu.infrastructure.adapter.out.persistence;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +30,11 @@ public class FoodRepositoryAdapter implements FoodRepositoryPort {
     public PageResult<Food> findByFoodType(UUID foodTypeId, int page, int size) {
         return PageResults.from(foodJpaRepository.findByFoodTypeId(foodTypeId, PageRequest.of(page, size))
                 .map(MenuPersistenceMapper::toDomain));
+    }
+
+    @Override
+    public List<Food> findByIds(Set<UUID> foodIds) {
+        return foodJpaRepository.findAllById(foodIds).stream().map(MenuPersistenceMapper::toDomain).toList();
     }
 
     @Override

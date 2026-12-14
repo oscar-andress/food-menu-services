@@ -1,6 +1,7 @@
 package devos.food_menu.menu.application.usecase;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -26,6 +27,12 @@ public class FoodUseCasesService implements FoodUseCases {
     @Transactional(readOnly = true)
     public PageResult<Food> listFoods(UUID foodTypeId, int page, int size) {
         return foodRepository.findByFoodType(foodTypeId, page, size);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Food> findFoods(Set<UUID> foodIds) {
+        return foodRepository.findByIds(foodIds);
     }
 
     @Override
