@@ -31,11 +31,7 @@ public final class FoodWebMapper {
                 food.ingredients().stream().map(FoodWebMapper::toCreatedIngredient).toList());
     }
 
-    // The current contract returns null, not [], when a food has no ingredients.
     private static List<FoodIngredientResponseDTO> toFoodIngredients(Food food) {
-        if (food.ingredients().isEmpty()) {
-            return null;
-        }
         return food.ingredients().stream().map(ingredient -> toFoodIngredient(food.id(), ingredient)).toList();
     }
 

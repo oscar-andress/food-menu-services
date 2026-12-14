@@ -70,7 +70,7 @@ class MenuApiIT extends AbstractPostgresIT {
                         {"content":[
                            {"foodId":"%s","foodName":"Locro","foodPrice":4.50,"ingredients":[
                               {"foodId":"%s","ingredientId":"%s","ingredientName":"Papa","ingredientWeightKg":0.30}]},
-                           {"foodId":"%s","foodName":"Agua","foodPrice":1.25,"ingredients":null}],
+                           {"foodId":"%s","foodName":"Agua","foodPrice":1.25,"ingredients":[]}],
                          "page":0,"size":6,"totalElements":2,"totalPages":1}
                         """.formatted(LOCRO_ID, LOCRO_ID, POTATO_ID, WATER_ID), JsonCompareMode.STRICT));
     }
@@ -80,7 +80,7 @@ class MenuApiIT extends AbstractPostgresIT {
         mockMvc.perform(get(BASE + "/foods/" + SOUPS_ID + "/1/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        {"content":[{"foodId":"%s","foodName":"Agua","foodPrice":1.25,"ingredients":null}],
+                        {"content":[{"foodId":"%s","foodName":"Agua","foodPrice":1.25,"ingredients":[]}],
                          "page":1,"size":1,"totalElements":2,"totalPages":2}
                         """.formatted(WATER_ID), JsonCompareMode.STRICT));
     }
